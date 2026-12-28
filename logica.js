@@ -1,0 +1,72 @@
+export const MAX_HIJO = 4;
+
+export const ESTADO_INICIAL = {
+  contrato: { mama: null, hijo: null },
+  tareas: ['Sacar la basura', 'Organizar la habitación', 'Lavar la loza', 'Barrer la casa',
+    'Trapear la casa', 'Lavar la ropa y tenderla', 'Limpiar el baño', 'Quitar el polvo'],
+  dias: {},
+};
+
+// Fecha local, no UTC: a las 00:30 en España ya es el día siguiente.
+export const fecha = (d = new Date(), mas = 0) =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate() + mas).toLocaleDateString('sv-SE');
+
+export const contratoFirmado = (e) => Boolean(e.contrato.mama && e.contrato.hijo);
+
+export function firmar(e, rol, nombre, hoy) {
+  nombre = nombre.trim();
+  if (!nombre) throw new Error('Escribe tu nombre para firmar.');
+  if (e.contrato[rol]) throw new Error('Esta parte ya está firmada.');
+  e.contrato[rol] = { nombre, fecha: hoy };
+}
+
+export function anadirTarea(e, nombre) {
+  nombre = nombre.trim();
+  if (!nombre) throw new Error('Escribe el nombre de la tarea.');
+  if (e.tareas.some((t) => t.toLowerCase() === nombre.toLowerCase())) throw new Error('Esa tarea ya está en la lista.');
+  e.tareas.push(nombre);
+}
+
+// reparto: { 'Barrer la casa': 'hijo' | 'familia' }
+export function problemaReparto(reparto) {
+  const quien = Object.values(reparto);
+  const hijo = quien.filter((q) => q === 'hijo').length;
+  if (!hijo) return 'Elige al menos una tarea para tu hijo.';
+  if (hijo > MAX_HIJO) return `Son ${hijo} tareas para tu hijo y el máximo es ${MAX_HIJO}. Pasa alguna a la familia.`;
+  if (!quien.includes('familia')) return 'Falta una tarea para la familia: el trato es no dejarle toda la carga.';
+  return '';
+}
+
+export function guardarReparto(e, dia, hoy, reparto) {
+  if (!contratoFirmado(e)) throw new Error('Primero tenéis que firmar el contrato los dos.');
+  if (dia <= hoy) throw new Error('Ese día ya ha empezado. Las tareas se eligen el día antes.');
+  const problema = problemaReparto(reparto);
+  if (problema) throw new Error(problema);
+  e.dias[dia] = Object.entries(reparto).map(([nombre, quien]) =>
+    quien === 'hijo' ? { nombre, quien, estado: 'pendiente' } : { nombre, quien });
+}
+
+export const puedeEntregar = (t, dia, hoy) =>
+  t.quien === 'hijo' && ((dia === hoy && t.estado === 'pendiente') || (dia <= hoy && t.estado === 'repetir'));
+
+const buscar = (e, dia, nombre) => {
+  const t = e.dias[dia]?.find((x) => x.nombre === nombre);
+  if (!t) throw new Error('Esa tarea ya no está asignada.');
+  return t;
+};
+
+export function entregar(e, dia, hoy, nombre, foto) {
+  const t = buscar(e, dia, nombre);
+  if (!foto) throw new Error('Falta la foto.');
+  if (!puedeEntregar(t, dia, hoy)) throw new Error('Esta tarea no admite una foto ahora.');
+  Object.assign(t, { estado: 'entregada', foto, entregada: new Date().toISOString() });
+}
+
+// foto: la que mamá tenía delante, para no aprobar otra que haya llegado después.
+export function revisar(e, dia, nombre, foto, aprobada, nota = '') {
+  const t = buscar(e, dia, nombre);
+  if (t.estado !== 'entregada' || t.foto !== foto) throw new Error('La tarea ha cambiado. Ábrela otra vez.');
+  if (!aprobada && !nota.trim()) throw new Error('Explica qué falta para que sepa qué repetir.');
+  t.estado = aprobada ? 'aprobada' : 'repetir';
+  t.nota = aprobada ? '' : nota.trim();
+}
