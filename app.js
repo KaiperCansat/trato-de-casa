@@ -63,7 +63,7 @@ function imagen(ruta, alt) {
 function prenda(t, dia) {
   const hoy = L.fecha();
   const texto = {
-    pendiente: dia === hoy ? 'Falta la foto' : 'Sin hacer',
+    pendiente: dia === hoy ? 'Falta la foto' : L.puedeEntregar(t, dia, hoy) ? 'Sin hacer. Se puede recuperar hoy' : 'Sin hacer',
     entregada: esMama() ? 'Toca la foto para revisarla' : 'Mamá tiene que revisarla',
     aprobada: 'Aprobada',
     repetir: `Repetir: ${t.nota}`,
@@ -120,14 +120,27 @@ function abrir(t, dia) {
   visor.showModal();
 }
 
+function portada(hoy) {
+  const libre = L.diasFallados(estado, hoy) < L.MAX_FALLOS;
+  const { total, entregadas, aprobadas, racha } = L.logros(estado, hoy);
+  return h('section', { class: libre ? 'portada' : 'portada hablar' },
+    h('h2', {}, libre ? 'Tecnología sin límites' : 'Toca hablarlo'),
+    h('p', {}, libre ? 'El trato se está cumpliendo.' : `Hay ${L.MAX_FALLOS} días fallados o más en una semana. Sentaos a hablarlo juntos.`),
+    total ? h('ul', { class: 'logros' },
+      h('li', {}, h('strong', {}, `${entregadas} de ${total}`), ' tareas entregadas en 7 días'),
+      h('li', {}, h('strong', {}, `${aprobadas}`), aprobadas === 1 ? ' aprobada por mamá' : ' aprobadas por mamá'),
+      racha > 1 ? h('li', {}, h('strong', {}, `${racha} días`), ' seguidos con todo entregado') : '') : '');
+}
+
 function vistaHoy() {
   const hoy = L.fecha();
   const tareas = delHijo(hoy);
   const hechas = tareas.filter((t) => t.foto && t.estado !== 'repetir').length;
   const atrasadas = Object.keys(estado.dias).filter((d) => d < hoy).sort()
-    .flatMap((d) => delHijo(d).filter((t) => ['entregada', 'repetir'].includes(t.estado)).map((t) => [t, d]));
-  const titulo = !tareas.length ? 'Hoy no hay tareas' : hechas === tareas.length ? 'Todo entregado por hoy' : `${hechas} de ${tareas.length} entregadas`;
+    .flatMap((d) => delHijo(d).filter((t) => t.estado === 'entregada' || t.estado === 'repetir' || L.puedeEntregar(t, d, hoy)).map((t) => [t, d]));
+  const titulo = !tareas.length ? 'Hoy no hay tareas' : hechas === tareas.length ? 'Todo entregado hoy' : `${hechas} de ${tareas.length} entregadas`;
   return [
+    portada(hoy),
     h('h2', {}, titulo),
     h('p', {}, tareas.length ? `Tareas del ${textoDia(hoy)}.` : 'No se eligió ninguna ayer. Las de mañana se eligen en la sección Mañana.'),
     tareas.length ? tendedero(tareas.map((t) => [t, hoy])) : '',
@@ -191,16 +204,17 @@ function vistaContrato() {
   const nombre = h('input', { type: 'text', id: 'firma', maxlength: 40, autocomplete: 'off' });
   return [h('article', { class: 'contrato' },
     h('h2', {}, 'Contrato entre madre e hijo'),
-    h('p', {}, 'El hijo ayuda en casa y lo demuestra. A cambio, mamá confía en él y le deja libertad con la tecnología.'),
+    h('p', {}, 'Tecnología sin límites para el hijo, a cambio de ayudar en casa y demostrarlo.'),
     h('ol', {}, [
-      'Mamá elige cada día las tareas del día siguiente. Lo que no se elija antes de medianoche no cuenta.',
+      'El hijo tiene la tecnología sin límites: ni de tiempo, ni de aplicaciones, ni de juegos. Mamá no le quita el móvil ni el ordenador.',
+      'A cambio, el hijo hace sus tareas de casa. Mamá las elige el día antes; lo que no se elija antes de medianoche no cuenta.',
       `El reparto es justo. El hijo hace como máximo ${L.MAX_HIJO} tareas al día y la familia se encarga de al menos una.`,
       'Cada tarea se demuestra con una foto de cómo ha quedado al terminar. Sin foto, no está hecha.',
-      'Mamá revisa cada foto. Si algo no está bien, explica qué falta y el hijo lo repite.',
-      'Mientras el hijo cumpla, mamá le deja libre albedrío con la tecnología: él decide cómo y cuándo usarla.',
-      'Entre semana, cuando hay clase, el hijo se duerme a las 11:30 de la noche.',
-      'Los fines de semana puede acostarse un poco más tarde, sin pasarse.',
+      'Mamá revisa cada foto. Si algo no está bien, explica qué falta y el hijo lo repite. Mientras ella revisa, la tecnología sigue libre.',
+      `Un fallo no rompe el trato: la tarea se recupera al día siguiente. Si hay ${L.MAX_FALLOS} días fallados en una semana, los dos se sientan a hablarlo.`,
+      'Entre semana, cuando hay clase, el hijo se duerme a las 11:30 de la noche. Los fines de semana, un poco más tarde, sin pasarse.',
       'En las vacaciones de verano e invierno puede alargar algo más la noche, siempre con moderación.',
+      'El trato es fijo: no tiene fecha de fin.',
     ].map((x) => h('li', {}, x))),
     h('div', { class: 'firmas' }, firma('mama', 'Mamá'), firma('hijo', 'Hijo')),
     c[sesion.rol] ? '' : h('form', { onsubmit: (ev) => { ev.preventDefault(); hacer(() => cambiar((e) => L.firmar(e, sesion.rol, nombre.value, L.fecha())), 'Contrato firmado'); } },

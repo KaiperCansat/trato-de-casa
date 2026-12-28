@@ -1,4 +1,5 @@
 export const MAX_HIJO = 4;
+export const MAX_FALLOS = 3;
 
 export const ESTADO_INICIAL = {
   contrato: { mama: null, hijo: null },
@@ -10,6 +11,30 @@ export const ESTADO_INICIAL = {
 // Fecha local, no UTC: a las 00:30 en España ya es el día siguiente.
 export const fecha = (d = new Date(), mas = 0) =>
   new Date(d.getFullYear(), d.getMonth(), d.getDate() + mas).toLocaleDateString('sv-SE');
+
+const sumar = (dia, mas) => {
+  const [a, m, d] = dia.split('-').map(Number);
+  return fecha(new Date(a, m - 1, d), mas);
+};
+const delHijo = (e, dia) => (e.dias[dia] ?? []).filter((t) => t.quien === 'hijo');
+const entregada = (t) => t.estado === 'entregada' || t.estado === 'aprobada';
+
+// Ayer aún se puede recuperar, así que la semana que cuenta termina anteayer.
+export function diasFallados(e, hoy) {
+  return Array.from({ length: 7 }, (_, i) => sumar(hoy, -2 - i))
+    .filter((dia) => delHijo(e, dia).some((t) => !entregada(t))).length;
+}
+
+export function logros(e, hoy) {
+  const semana = Array.from({ length: 7 }, (_, i) => delHijo(e, sumar(hoy, -i))).flat();
+  let racha = 0;
+  for (const dia of Object.keys(e.dias).filter((d) => d <= hoy).sort().reverse()) {
+    const tareas = delHijo(e, dia);
+    if (tareas.every(entregada)) racha++;
+    else if (dia !== hoy) break; // hoy todavía está en marcha
+  }
+  return { total: semana.length, entregadas: semana.filter(entregada).length, aprobadas: semana.filter((t) => t.estado === 'aprobada').length, racha };
+}
 
 export const contratoFirmado = (e) => Boolean(e.contrato.mama && e.contrato.hijo);
 
@@ -47,7 +72,7 @@ export function guardarReparto(e, dia, hoy, reparto) {
 }
 
 export const puedeEntregar = (t, dia, hoy) =>
-  t.quien === 'hijo' && ((dia === hoy && t.estado === 'pendiente') || (dia <= hoy && t.estado === 'repetir'));
+  t.quien === 'hijo' && (((dia === hoy || dia === sumar(hoy, -1)) && t.estado === 'pendiente') || (dia <= hoy && t.estado === 'repetir'));
 
 const buscar = (e, dia, nombre) => {
   const t = e.dias[dia]?.find((x) => x.nombre === nombre);

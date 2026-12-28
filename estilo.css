@@ -55,6 +55,13 @@ nav button[aria-current] { background: var(--tinta); color: #fff; }
 .camara:focus-within { outline: 3px solid var(--tinta); outline-offset: 3px; }
 .oculto { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 
+.portada { margin: 0 -18px; padding: 24px 18px 22px; background: var(--pinza); }
+.portada h2 { margin: 0 0 6px; font-size: clamp(2.3rem, 11.5vw, 3.6rem); line-height: 1; }
+.portada p { margin: 0; }
+.portada.hablar { background: var(--sabana); }
+.logros { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 4px; }
+.logros strong { font-size: 1.35rem; font-weight: 800; }
+
 .reparto { border: 0; margin: 0; padding: 12px 0; border-bottom: 1px solid var(--linea); min-width: 0; }
 .reparto legend { float: left; width: 100%; font-weight: 600; margin-bottom: 6px; overflow-wrap: anywhere; }
 .opciones { clear: both; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }

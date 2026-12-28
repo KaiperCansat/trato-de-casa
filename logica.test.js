@@ -42,8 +42,21 @@ test('foto obligatoria, repetir y aprobar', () => {
   l.revisar(e, M, B, 'f2', true);
   assert.equal(e.dias[M][0].estado, 'aprobada');
 });
-test('un día pasado sin foto ya no se entrega', () => {
+test('sin foto: se recupera al día siguiente, después no', () => {
   const e = nuevo();
   l.guardarReparto(e, M, H, reparto);
-  assert.throws(() => l.entregar(e, M, '2026-12-30', B, 'f'), /no admite/);
+  assert.throws(() => l.entregar(e, M, '2026-12-31', B, 'f'), /no admite/);
+  l.entregar(e, M, '2026-12-30', B, 'f');
+  assert.equal(e.dias[M][0].estado, 'entregada');
+});
+test('fallos y logros cuentan lo que hay', () => {
+  const e = nuevo();
+  const dia = (d, ...estados) => { e.dias[d] = [...estados.map((estado, i) => ({ nombre: `t${i}`, quien: 'hijo', estado })), { nombre: 'f', quien: 'familia' }]; };
+  dia('2027-01-01', 'pendiente'); dia('2027-01-02', 'repetir'); dia('2027-01-03', 'aprobada', 'pendiente');
+  dia('2027-01-04', 'aprobada'); dia('2027-01-05', 'entregada'); dia('2027-01-06', 'pendiente');
+  assert.equal(l.diasFallados(e, '2027-01-04'), 2); // el día 3 aún se puede recuperar
+  assert.equal(l.diasFallados(e, '2027-01-06'), 3);
+  assert.equal(l.diasFallados(e, '2027-01-11'), 2); // la ventana son 7 días: del 3 al 9
+  assert.deepEqual(l.logros(e, '2027-01-06'), { total: 7, entregadas: 3, aprobadas: 2, racha: 2 });
+  assert.deepEqual(l.logros(nuevo(), H), { total: 0, entregadas: 0, aprobadas: 0, racha: 0 });
 });
