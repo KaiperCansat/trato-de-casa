@@ -242,9 +242,11 @@ function vistaHistorial() {
 
 function vistaContrato() {
   const c = estado.contrato;
-  const firma = (rol, papel) => h('div', { class: c[rol] ? '' : 'sin' }, h('div', { class: 'firma' }, c[rol]?.nombre ?? ''), h('strong', {}, papel), h('p', {}, c[rol] ? `Firmado el ${textoDia(c[rol].fecha)}` : 'Falta la firma'));
-  const nombre = h('input', { type: 'text', id: 'firma', maxlength: 40, autocomplete: 'off' });
+  const nombres = estado.nombres; // solo están en el repositorio privado
+  const firma = (rol, papel) => h('div', { class: c[rol] ? '' : 'sin' }, h('div', { class: 'firma' }, c[rol]?.nombre ?? ''), h('strong', {}, nombres?.[rol] ?? papel), nombres ? h('p', {}, papel) : '', h('p', {}, c[rol] ? `Firmado el ${textoDia(c[rol].fecha)}` : 'Falta la firma'));
+  const nombre = h('input', { type: 'text', id: 'firma', maxlength: 60, value: nombres?.[sesion.rol], autocomplete: 'off' });
   return [portada('Contrato entre madre e hijo', 'Tareas de casa a cambio de tecnología sin límites.'), hoja(
+    nombres ? h('p', { class: 'partes' }, 'Entre ', h('strong', {}, nombres.mama), ', madre, y ', h('strong', {}, nombres.hijo), ', hijo.') : '',
     h('ol', { class: 'clausulas' }, [
       'El hijo hace sus tareas de casa. A cambio, tiene la tecnología sin límites.',
       'Mamá elige cada día las tareas del día siguiente. Lo que no se elija antes de medianoche no cuenta.',
