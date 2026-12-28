@@ -58,5 +58,6 @@ test('fallos y logros cuentan lo que hay', () => {
   assert.equal(l.diasFallados(e, '2027-01-06'), 3);
   assert.equal(l.diasFallados(e, '2027-01-11'), 2); // la ventana son 7 días: del 3 al 9
   assert.deepEqual(l.logros(e, '2027-01-06'), { total: 7, entregadas: 3, aprobadas: 2, racha: 2 });
+  assert.deepEqual(l.semana(e, '2027-01-06').map((d) => d.resultado), ['nada', 'fallado', 'fallado', 'fallado', 'completo', 'completo', 'abierto']);
   assert.deepEqual(l.logros(nuevo(), H), { total: 0, entregadas: 0, aprobadas: 0, racha: 0 });
 });

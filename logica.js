@@ -36,6 +36,13 @@ export function logros(e, hoy) {
   return { total: semana.length, entregadas: semana.filter(entregada).length, aprobadas: semana.filter((t) => t.estado === 'aprobada').length, racha };
 }
 
+export const semana = (e, hoy) => Array.from({ length: 7 }, (_, i) => {
+  const dia = sumar(hoy, i - 6);
+  const tareas = delHijo(e, dia);
+  const resultado = !tareas.length ? 'nada' : tareas.every(entregada) ? 'completo' : i >= 5 ? 'abierto' : 'fallado';
+  return { dia, resultado };
+});
+
 export const contratoFirmado = (e) => Boolean(e.contrato.mama && e.contrato.hijo);
 
 export function firmar(e, rol, nombre, hoy) {
