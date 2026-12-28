@@ -61,3 +61,13 @@ test('fallos y logros cuentan lo que hay', () => {
   assert.deepEqual(l.semana(e, '2027-01-06').map((d) => d.resultado), ['nada', 'fallado', 'fallado', 'fallado', 'completo', 'completo', 'abierto']);
   assert.deepEqual(l.logros(nuevo(), H), { total: 0, entregadas: 0, aprobadas: 0, racha: 0 });
 });
+
+test('muelle de la hoja: llega sin pasarse y absorbe la velocidad', async () => {
+  globalThis.matchMedia ??= () => ({ matches: false });
+  const { pasoMuelle, proyectar, goma } = await import('./hoja.js');
+  let s = { x: 500, v: 0 };
+  for (let i = 0; i < 90; i++) { s = pasoMuelle(s, 0, 1 / 60, 1, 0.36); assert.ok(s.x > -1); }
+  assert.ok(Math.abs(s.x) < 0.5);
+  assert.ok(proyectar(1000) > 400 && proyectar(-1000) < -400);
+  assert.ok(Math.abs(goma(-100, 600)) < 100);
+});

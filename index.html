@@ -5,28 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#00573f">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="El trato">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; manifest-src 'self'; img-src 'self' blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <meta name="description" content="Tareas de casa a cambio de tecnología sin límites.">
 <title>El trato de casa</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='2' width='22' height='28' rx='4' fill='%2300573f'/%3E%3Crect x='9' y='6' width='14' height='20' rx='2' fill='%23ffd02e'/%3E%3Cpath d='M12 16l3 3 5-6' fill='none' stroke='%2300573f' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Caveat:wght@600&display=swap">
+<link rel="icon" type="image/png" href="icono-180.png">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 <svg width="0" height="0" class="oculto" aria-hidden="true">
   <defs>
-    <g id="i-basura" fill="#fff" stroke="#12302a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M40 30C20 42 14 60 18 78c2 9 10 12 32 12s30-3 32-12c4-18-2-36-22-48z"/><path d="M40 30c-8-6-10-14-8-18 7 0 12 3 18 8 6-5 11-8 18-8 2 4 0 12-8 18z"/><path d="M38 30h24M34 50c-4 6-6 13-5 20M62 46c5 6 8 14 8 22" fill="none"/></g>
-    <g id="i-cama" fill="#fff" stroke="#12302a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M14 84V24a6 6 0 0 1 6-6h60a6 6 0 0 1 6 6v60" /><rect x="22" y="32" width="25" height="18" rx="6"/><rect x="53" y="32" width="25" height="18" rx="6"/><path d="M10 76V56a8 8 0 0 1 8-8h64a8 8 0 0 1 8 8v20z"/><path d="M10 62h80" fill="none"/><path d="M18 76v10M82 76v10" fill="none"/></g>
-    <g id="i-loza" fill="#fff" stroke="#12302a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><circle cx="46" cy="46" r="34"/><circle cx="46" cy="46" r="20"/><path d="M32 22a28 28 0 0 0-10 13" fill="none"/><rect x="50" y="62" width="40" height="24" rx="7"/><path d="M60 71h.1M72 77h.1M80 70h.1" fill="none" stroke-width="6"/><circle cx="82" cy="50" r="5"/><circle cx="90" cy="36" r="3.5"/></g>
-    <g id="i-escoba" fill="#fff" stroke="#12302a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M84 10 50 52" fill="none" stroke-width="11"/><path d="M84 10 50 52" stroke="#fff" stroke-width="4"/><path d="m40 42 20 17-8 11-23-19z"/><path d="M29 51 8 68c6 12 18 20 32 22l12-20z"/><path d="M34 58 20 76M43 64l-9 23" fill="none"/><path d="M66 84h8M80 76h10M78 90h12" fill="none"/></g>
-    <g id="i-fregona" fill="#fff" stroke="#12302a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M34 8v42" fill="none" stroke-width="11"/><path d="M34 8v42" stroke="#fff" stroke-width="4"/><path d="M24 48h20l10 34c-6 6-12 0-14 6-4 4-8 0-10 0s-8 4-12-1c-3-5-7 0-10-6z"/><path d="M28 56l-6 24M35 56v24M42 56l4 22" fill="none"/><path d="M56 58h36l-5 32H61z"/><path d="M60 58c0-20 28-20 28 0M63 70h22" fill="none"/></g>
-    <g id="i-ropa" fill="#fff" stroke="#12302a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 18c30 8 62 8 92 0" fill="none"/><path d="M36 26 14 38l8 18 10-5v38h36V51l10 5 8-18-22-12c-6 10-22 10-28 0z"/><path d="M32 14h7v18h-7zM61 14h7v18h-7z"/><path d="M42 62h16" fill="none"/></g>
-    <g id="i-bano" fill="#fff" stroke="#12302a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 52h80v8c0 14-10 22-22 22H32c-12 0-22-8-22-22z"/><path d="M26 82l-4 8M74 82l4 8" fill="none"/><path d="M20 52V22c0-14 20-14 20 0" fill="none"/><path d="M31 22h18l-3 9H34z"/><circle cx="60" cy="44" r="9"/><circle cx="75" cy="46" r="7"/><circle cx="70" cy="33" r="6"/></g>
-    <g id="i-polvo" fill="#fff" stroke="#12302a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M34 40h26c8 8 10 14 10 24v20a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6V64c0-10 2-16 10-24z"/><path d="M38 28h18v12H38zM30 12h30c8 0 12 5 12 12l-14 4H36c-4 0-6-3-6-7z"/><path d="M58 28c0 6 4 6 8 8M24 66h46" fill="none"/><path d="M12 14h8M10 24h10M80 58l12-12M82 72l10-4" fill="none"/></g>
-    <g id="i-otra" fill="#fff" stroke="#12302a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 48 50 14l38 34v36a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z"/><path d="m34 60 11 11 21-23" fill="none" stroke-width="6"/></g>
+    <g id="i-basura" class="dib"><path d="M40 30C20 42 14 60 18 78c2 9 10 12 32 12s30-3 32-12c4-18-2-36-22-48z"/><path d="M40 30c-8-6-10-14-8-18 7 0 12 3 18 8 6-5 11-8 18-8 2 4 0 12-8 18z"/><path d="M38 30h24M34 50c-4 6-6 13-5 20M62 46c5 6 8 14 8 22" fill="none"/></g>
+    <g id="i-cama" class="dib"><path d="M14 84V24a6 6 0 0 1 6-6h60a6 6 0 0 1 6 6v60" /><rect x="22" y="32" width="25" height="18" rx="6"/><rect x="53" y="32" width="25" height="18" rx="6"/><path d="M10 76V56a8 8 0 0 1 8-8h64a8 8 0 0 1 8 8v20z"/><path d="M10 62h80" fill="none"/><path d="M18 76v10M82 76v10" fill="none"/></g>
+    <g id="i-loza" class="dib"><circle cx="46" cy="46" r="34"/><circle cx="46" cy="46" r="20"/><path d="M32 22a28 28 0 0 0-10 13" fill="none"/><rect x="50" y="62" width="40" height="24" rx="7"/><path d="M60 71h.1M72 77h.1M80 70h.1" fill="none" stroke-width="6"/><circle cx="82" cy="50" r="5"/><circle cx="90" cy="36" r="3.5"/></g>
+    <g id="i-escoba" class="dib"><path d="M84 10 50 52" fill="none" stroke-width="11"/><path d="M84 10 50 52" stroke="#fff" stroke-width="4"/><path d="m40 42 20 17-8 11-23-19z"/><path d="M29 51 8 68c6 12 18 20 32 22l12-20z"/><path d="M34 58 20 76M43 64l-9 23" fill="none"/><path d="M66 84h8M80 76h10M78 90h12" fill="none"/></g>
+    <g id="i-fregona" class="dib"><path d="M34 8v42" fill="none" stroke-width="11"/><path d="M34 8v42" stroke="#fff" stroke-width="4"/><path d="M24 48h20l10 34c-6 6-12 0-14 6-4 4-8 0-10 0s-8 4-12-1c-3-5-7 0-10-6z"/><path d="M28 56l-6 24M35 56v24M42 56l4 22" fill="none"/><path d="M56 58h36l-5 32H61z"/><path d="M60 58c0-20 28-20 28 0M63 70h22" fill="none"/></g>
+    <g id="i-ropa" class="dib"><path d="M4 18c30 8 62 8 92 0" fill="none"/><path d="M36 26 14 38l8 18 10-5v38h36V51l10 5 8-18-22-12c-6 10-22 10-28 0z"/><path d="M32 14h7v18h-7zM61 14h7v18h-7z"/><path d="M42 62h16" fill="none"/></g>
+    <g id="i-bano" class="dib"><path d="M10 52h80v8c0 14-10 22-22 22H32c-12 0-22-8-22-22z"/><path d="M26 82l-4 8M74 82l4 8" fill="none"/><path d="M20 52V22c0-14 20-14 20 0" fill="none"/><path d="M31 22h18l-3 9H34z"/><circle cx="60" cy="44" r="9"/><circle cx="75" cy="46" r="7"/><circle cx="70" cy="33" r="6"/></g>
+    <g id="i-polvo" class="dib"><path d="M34 40h26c8 8 10 14 10 24v20a6 6 0 0 1-6 6H30a6 6 0 0 1-6-6V64c0-10 2-16 10-24z"/><path d="M38 28h18v12H38zM30 12h30c8 0 12 5 12 12l-14 4H36c-4 0-6-3-6-7z"/><path d="M58 28c0 6 4 6 8 8M24 66h46" fill="none"/><path d="M12 14h8M10 24h10M80 58l12-12M82 72l10-4" fill="none"/></g>
+    <g id="i-otra" class="dib"><path d="M12 48 50 14l38 34v36a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z"/><path d="m34 60 11 11 21-23" fill="none" stroke-width="6"/></g>
+      <linearGradient id="verde" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7be495"/><stop offset="1" stop-color="#1fa347"/></linearGradient>
+      <g id="i-flecha"><path d="m34 14 36 36-36 36"/></g>
       <g id="i-hoy"><rect x="18" y="10" width="64" height="80" rx="9"/><path d="m35 52 11 11 20-24"/></g>
       <g id="i-manana"><rect x="12" y="18" width="76" height="70" rx="9"/><path d="M12 42h76M34 8v18M66 8v18M50 54v22M39 65h22"/></g>
       <g id="i-historial"><path d="M50 24C38 14 24 13 10 16v64c14-3 28-2 40 8 12-10 26-11 40-8V16c-14-3-28-2-40 8zM50 24v62"/></g>
@@ -38,8 +43,9 @@
       <g id="i-repetir"><path d="M84 50a34 34 0 1 1-11-25M76 6v21H55"/></g>
   </defs>
 </svg>
-<main id="vista" tabindex="-1"><div class="portada"><h1 class="marca">El trato de casa</h1><p>Cargando las tareas…</p></div></main>
-<nav id="menu" aria-label="Secciones" hidden></nav>
+<div id="titulillo" class="titulillo cristal fuera" aria-hidden="true"></div>
+<main id="vista" tabindex="-1"><div class="cabecera"><h1>El trato de casa</h1></div><p class="pista">Cargando las tareas…</p></main>
+<nav id="menu" class="cristal" aria-label="Secciones" hidden></nav>
 <p id="aviso" role="status" hidden></p>
 <dialog id="visor" aria-labelledby="visor-titulo"></dialog>
 <noscript>Activa JavaScript para usar esta página.</noscript>

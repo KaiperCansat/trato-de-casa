@@ -1,8 +1,10 @@
 import * as L from './logica.js';
 import { sesion, estado, cargar, cambiar, subirFoto, verFoto } from './datos.js';
+import { crearHoja } from './hoja.js';
 
 const $ = (id) => document.getElementById(id);
 const vista = $('vista'), visor = $('visor'), aviso = $('aviso');
+const hoja = crearHoja(visor);
 const SECCIONES = { Hoy: 'hoy', 'Mañana': 'manana', Historial: 'historial', Contrato: 'contrato' };
 const DIBUJOS = {
   'Sacar la basura': ['basura', 3], 'Organizar la habitación': ['cama', 1], 'Lavar la loza': ['loza', 2], 'Barrer la casa': ['escoba', 0],
@@ -12,6 +14,7 @@ let seccion = 'Hoy';
 let borrador = null; // { dia, reparto } mientras mamá elige
 let ocupado = false;
 let recienPegada = null;
+let anilloAntes = 0;
 
 // Todo el texto entra como nodo de texto, nunca como HTML.
 function h(etiqueta, props = {}, ...hijos) {
@@ -37,13 +40,12 @@ function icono(id, clase = '') {
   return svg;
 }
 const dibujo = (nombre) => DIBUJOS[nombre] ?? ['otra', nombre.length % 8];
-const sello = (nombre, clase = '') => h('span', { class: `sello c${dibujo(nombre)[1]} ${clase}` }, icono(dibujo(nombre)[0]));
+const app = (nombre, clase = '') => h('span', { class: `app c${dibujo(nombre)[1]} ${clase}` }, icono(dibujo(nombre)[0]));
 
-const portada = (titulo, texto, ...resto) => h('div', { class: 'portada' },
-  h('div', { class: 'cabecera' }, h('h1', { class: 'marca' }, 'El trato de casa'),
-    estado ? h('button', { class: 'redondo', 'aria-label': 'Actualizar', onclick: () => refrescar(true) }, icono('repetir')) : ''),
-  ...resto, h('h2', {}, titulo), texto ? h('p', {}, texto) : '');
-const hoja = (...hijos) => h('div', { class: 'hoja' }, ...hijos);
+const cabecera = (titulo, texto) => h('div', { class: 'cabecera' },
+  h('div', {}, texto ? h('p', { class: 'pista' }, texto) : '', h('h1', {}, titulo)),
+  estado ? h('button', { class: 'redondo cristal', 'aria-label': 'Actualizar', onclick: () => refrescar(true) }, icono('repetir')) : '');
+const vacio = (id, titulo, texto) => h('div', { class: 'tarjeta vacio' }, icono(id), h('h2', {}, titulo), h('p', { class: 'pista' }, texto));
 
 const esMama = () => sesion.rol === 'mama';
 const textoDia = (f) => {
@@ -84,120 +86,138 @@ function imagen(ruta, alt) {
   return img;
 }
 
-function cromo(t, dia) {
+function ficha(t, dia) {
   const hoy = L.fecha();
   const [texto, señal] = {
-    pendiente: [dia === hoy ? 'Falta la foto' : L.puedeEntregar(t, dia, hoy) ? 'Sin hacer. Se puede recuperar hoy' : 'Sin hacer', ''],
-    entregada: [esMama() ? 'Toca la foto para revisarla' : 'Mamá tiene que revisarla', 'reloj'],
+    pendiente: [dia === hoy ? 'Falta la foto' : L.puedeEntregar(t, dia, hoy) ? 'Se puede recuperar hoy' : 'Sin hacer', ''],
+    entregada: [esMama() ? 'Toca para revisarla' : 'Mamá tiene que revisarla', 'reloj'],
     aprobada: ['Aprobada', 'check'],
     repetir: [`Repetir: ${t.nota}`, 'repetir'],
   }[t.estado];
   const [id, color] = dibujo(t.nombre);
-  let marco;
-  if (!esMama() && L.puedeEntregar(t, dia, hoy)) {
-    // capture abre la cámara directamente, para que la foto sea del momento.
-    const input = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'oculto', 'aria-label': `Hacer foto: ${t.nombre}`,
-      onchange: () => {
-        const archivo = input.files[0];
-        if (!archivo) return;
-        avisar('Subiendo la foto…');
-        hacer(async () => {
-          const ruta = await subirFoto(archivo, dia);
-          await cambiar((e) => L.entregar(e, dia, L.fecha(), t.nombre, ruta));
-          recienPegada = ruta;
-        }, 'Foto entregada');
-      } });
-    marco = h('label', { class: `boton marco camara c${color}` }, icono(id, 'icono-tarea'),
-      h('span', { class: 'hacer' }, icono('camara'), t.estado === 'repetir' ? 'Repetir foto' : 'Hacer foto'), input);
-  } else if (t.foto) {
-    marco = h('button', { class: `marco foto c${color}`, 'aria-label': `Ver foto: ${t.nombre}`, onclick: () => abrir(t, dia) }, imagen(t.foto, ''));
-  } else {
-    marco = h('div', { class: `marco c${color}` }, icono(id));
-  }
   const nueva = t.foto && t.foto === recienPegada;
   if (nueva) recienPegada = null;
-  const pegado = ['entregada', 'aprobada'].includes(t.estado);
-  return h('li', {}, h('div', { class: `cromo ${pegado ? 'pegado' : 'hueco'} ${t.estado === 'aprobada' ? 'brillante' : ''} ${nueva ? 'nueva' : ''}` }, marco,
-    h('div', { class: 'pie' }, h('strong', {}, t.nombre), h('p', { class: `estado ${t.estado}` }, señal ? icono(señal) : '', h('span', {}, texto)))));
+  const entregable = !esMama() && L.puedeEntregar(t, dia, hoy);
+  const conFoto = t.foto && !entregable;
+  const dentro = [h('span', { class: `lienzo ${conFoto ? 'con-foto' : ''}` }, conFoto ? imagen(t.foto, '') : ''), conFoto ? '' : icono(id, 'glifo'), señal ? h('span', { class: 'insignia' }, icono(señal)) : '', h('strong', {}, t.nombre), h('small', {}, texto)];
+  const clase = `ficha c${color} ${t.estado} ${nueva ? 'nueva' : ''}`;
+  if (!entregable) {
+    return h('li', {}, t.foto ? h('button', { class: clase, 'aria-label': `Ver foto: ${t.nombre}. ${texto}`, onclick: () => abrir(t, dia) }, dentro) : h('div', { class: clase }, dentro));
+  }
+  // capture abre la cámara directamente, para que la foto sea del momento.
+  const input = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'oculto', 'aria-label': `Hacer foto: ${t.nombre}`,
+    onchange: () => {
+      const archivo = input.files[0];
+      if (!archivo) return;
+      avisar('Subiendo la foto…');
+      hacer(async () => {
+        const ruta = await subirFoto(archivo, dia);
+        await cambiar((e) => L.entregar(e, dia, L.fecha(), t.nombre, ruta));
+        recienPegada = ruta;
+        navigator.vibrate?.(12);
+      }, 'Foto entregada');
+    } });
+  return h('li', {}, h('label', { class: `${clase} camara toca boton` }, dentro,
+    h('span', { class: 'hacer' }, icono('camara'), t.estado === 'repetir' ? 'Repetir foto' : 'Hacer foto'), input));
 }
 
-const album = (pares) => h('ul', { class: 'album' }, pares.map(([t, dia]) => cromo(t, dia)));
-const listaTareas = (tareas) => h('ul', { class: 'familia' }, tareas.map((t) => h('li', {}, sello(t.nombre), t.nombre)));
+const fichas = (pares) => h('ul', { class: 'fichas' }, pares.map(([t, dia]) => ficha(t, dia)));
+const lista = (tareas) => h('ul', { class: 'lista tarjeta' }, tareas.map((t) => h('li', {}, app(t.nombre), h('span', {}, t.nombre))));
 const delHijo = (dia) => (estado.dias[dia] ?? []).filter((t) => t.quien === 'hijo');
 const familia = (dia) => {
   const f = (estado.dias[dia] ?? []).filter((t) => t.quien === 'familia');
-  return f.length ? [h('h3', {}, 'Lo hace la familia'), listaTareas(f)] : [];
+  return f.length ? [h('h2', {}, 'Lo hace la familia'), lista(f)] : [];
 };
 
 function abrir(t, dia) {
-  const cerrar = h('button', { type: 'button', class: 'segundo', onclick: () => visor.close() }, 'Cerrar');
+  const cerrar = h('button', { type: 'button', class: 'segundo', onclick: () => hoja.cerrar() }, 'Cerrar');
   const error = h('p', { class: 'error-visor', role: 'alert' });
   const decidir = async (aprobada, nota) => {
-    if (await hacer(() => cambiar((e) => L.revisar(e, dia, t.nombre, t.foto, aprobada, nota)), aprobada ? 'Tarea aprobada' : 'Le has pedido que la repita')) visor.close();
+    if (await hacer(() => cambiar((e) => L.revisar(e, dia, t.nombre, t.foto, aprobada, nota)), aprobada ? 'Tarea aprobada' : 'Le has pedido que la repita')) hoja.cerrar();
     else { error.textContent = aviso.textContent; aviso.hidden = true; }
   };
   const nota = h('input', { type: 'text', id: 'nota', maxlength: 140, autocomplete: 'off' });
   visor.replaceChildren(
-    h('h2', { id: 'visor-titulo' }, t.nombre), imagen(t.foto, `Foto de la tarea: ${t.nombre}`),
-    h('p', {}, `Entregada el ${new Date(t.entregada).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}`),
+    h('div', { class: 'asa' }, h('h2', { id: 'visor-titulo' }, t.nombre),
+      h('p', { class: 'pista' }, `Entregada el ${new Date(t.entregada).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}`),
+      imagen(t.foto, `Foto de la tarea: ${t.nombre}`)),
     esMama() && t.estado === 'entregada'
       ? h('form', { class: 'formulario', onsubmit: (ev) => { ev.preventDefault(); decidir(false, nota.value); } },
-        h('div', { class: 'dos' }, h('button', { type: 'button', onclick: () => decidir(true) }, icono('check'), 'Aprobar'), cerrar),
+        h('button', { type: 'button', onclick: () => decidir(true) }, 'Aprobar'),
         h('label', { for: 'nota' }, 'Si no está bien, ¿qué falta?'), nota, error,
-        h('button', { class: 'segundo' }, 'Pedir que la repita'))
+        h('button', { class: 'segundo' }, 'Pedir que la repita'), cerrar)
       : h('div', { class: 'formulario' }, cerrar));
-  visor.showModal();
+  hoja.abrir();
 }
 
-function portadaHoy(hoy, titulo, texto) {
+function anillo(hechas, total) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  const circulo = (props) => {
+    const c = document.createElementNS(NS, 'circle');
+    for (const [k, v] of Object.entries({ cx: 50, cy: 50, r: 43, pathLength: 100, ...props })) c.setAttribute(k, v);
+    svg.append(c);
+    return c;
+  };
+  circulo({ class: 'pista-anillo' });
+  const parte = (hechas / total) * 100;
+  if (hechas) {
+    const c = circulo({ stroke: 'url(#verde)', 'stroke-dasharray': `${parte} 200` });
+    if (parte !== anilloAntes && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      c.animate([{ strokeDasharray: `${anilloAntes} 200` }, { strokeDasharray: `${parte} 200` }], { duration: 700, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+    }
+  }
+  anilloAntes = parte;
+  return h('div', { class: 'anillo', role: 'img', 'aria-label': `${hechas} de ${total} entregadas hoy` }, svg, `${hechas}/${total}`);
+}
+
+function resumenDia(hoy, tareas) {
   const { total, entregadas, aprobadas, racha } = L.logros(estado, hoy);
+  const faltan = tareas.filter((t) => t.estado === 'pendiente' || t.estado === 'repetir').length;
+  const titulo = !tareas.length ? 'Hoy no hay tareas' : !faltan ? 'Todo entregado' : `${esMama() ? 'Le' : 'Te'} ${faltan === 1 ? 'queda 1 tarea' : `quedan ${faltan} tareas`}`;
+  const texto = !tareas.length ? 'Las de mañana se eligen en la sección Mañana.' : faltan ? 'Cada tarea se completa con su foto.' : 'Las tareas de hoy ya tienen su foto.';
   const textos = { completo: 'todo entregado', abierto: 'quedan tareas por entregar', fallado: 'con tareas sin hacer', nada: 'sin tareas' };
-  const p = portada(titulo, texto);
-  p.querySelector('h2').className = 'grande';
-  p.append(h('ul', { class: 'semana', 'aria-label': 'Últimos 7 días' }, L.semana(estado, hoy).map(({ dia, resultado }) => {
-    const [a, m, d] = dia.split('-').map(Number);
-    return h('li', { class: resultado }, h('span', { role: 'img', 'aria-label': `${textoDia(dia)}: ${textos[resultado]}` },
-      resultado === 'completo' ? icono('check') : resultado === 'fallado' ? '!' : resultado === 'abierto' ? icono('reloj') : ''),
-    dia === hoy ? 'Hoy' : new Date(a, m - 1, d).toLocaleDateString('es-ES', { weekday: 'short' }));
-  })));
-  if (total) p.append(h('p', { class: 'resumen' }, `${entregadas} de ${total} tareas entregadas en 7 días, ${aprobadas} ${aprobadas === 1 ? 'aprobada' : 'aprobadas'}.${racha > 1 ? ` Llevas ${racha} días seguidos con todo entregado.`.replace('Llevas', esMama() ? 'Lleva' : 'Llevas') : ''}`));
-  return p;
+  return h('section', { class: 'tarjeta resumen' },
+    h('div', { class: 'dia' }, tareas.length ? anillo(tareas.length - faltan, tareas.length) : '', h('div', {}, h('h2', {}, titulo), h('p', { class: 'pista' }, texto))),
+    h('ul', { class: 'semana', 'aria-label': 'Últimos 7 días' }, L.semana(estado, hoy).map(({ dia, resultado }) => {
+      const [a, m, d] = dia.split('-').map(Number);
+      return h('li', { class: `${resultado} ${dia === hoy ? 'hoy' : ''}` }, h('span', { role: 'img', 'aria-label': `${textoDia(dia)}: ${textos[resultado]}` },
+        resultado === 'completo' ? icono('check') : resultado === 'fallado' ? '!' : ''),
+      dia === hoy ? 'Hoy' : new Date(a, m - 1, d).toLocaleDateString('es-ES', { weekday: 'short' }));
+    })),
+    total ? h('p', { class: 'cifras pista' }, `En 7 días: ${entregadas} de ${total} entregadas y ${aprobadas} ${aprobadas === 1 ? 'aprobada' : 'aprobadas'}.${racha > 1 ? ` ${esMama() ? 'Lleva' : 'Llevas'} ${racha} días seguidos con todo entregado.` : ''}`) : '');
 }
 
 function premio(hoy) {
   const libre = L.diasFallados(estado, hoy) < L.MAX_FALLOS;
   return h('div', { class: libre ? 'premio' : 'premio hablar' }, icono('movil'), h('p', {},
     h('strong', {}, libre ? 'A cambio, tecnología sin límites' : 'Toca hablarlo juntos'),
-    libre ? 'El trato se está cumpliendo.' : `Hay ${L.MAX_FALLOS} días fallados o más en una semana.`));
+    h('span', {}, libre ? 'El trato se está cumpliendo.' : `Hay ${L.MAX_FALLOS} días fallados o más en una semana.`)));
 }
 
 function vistaHoy() {
   const hoy = L.fecha();
   const tareas = delHijo(hoy);
-  const faltan = tareas.filter((t) => !t.foto || t.estado === 'repetir').length;
   const atrasadas = Object.keys(estado.dias).filter((d) => d < hoy).sort()
     .flatMap((d) => delHijo(d).filter((t) => t.estado === 'entregada' || t.estado === 'repetir' || L.puedeEntregar(t, d, hoy)).map((t) => [t, d]));
-  const titulo = !tareas.length ? 'Hoy no hay tareas' : !faltan ? 'Tareas de hoy entregadas' : `${esMama() ? 'Le' : 'Te'} ${faltan === 1 ? 'queda 1 tarea' : `quedan ${faltan} tareas`} hoy`;
-  const texto = tareas.length ? `Es ${textoDia(hoy)}. Cada tarea se completa con su foto.` : 'No se eligió ninguna ayer. Las de mañana se eligen en la sección Mañana.';
-  return [portadaHoy(hoy, titulo, texto), premio(hoy), hoja(
-    tareas.length ? h('h3', {}, 'Tareas de hoy') : '',
-    tareas.length ? album(tareas.map((t) => [t, hoy])) : '',
-    ...familia(hoy),
-    ...(atrasadas.length ? [h('h3', {}, 'De días anteriores'), album(atrasadas)] : []))];
+  return [cabecera('Hoy', textoDia(hoy)), resumenDia(hoy, tareas), premio(hoy),
+    ...(tareas.length ? [h('h2', {}, 'Tareas de hoy'), fichas(tareas.map((t) => [t, hoy]))] : []),
+    ...(atrasadas.length ? [h('h2', {}, 'De días anteriores'), fichas(atrasadas)] : []),
+    ...familia(hoy)];
 }
 
 function vistaManana() {
   const hoy = L.fecha(), dia = L.fecha(new Date(), 1);
   const guardadas = estado.dias[dia];
   if (!esMama()) {
-    return guardadas
-      ? [portada('Lo que te toca mañana', `Tareas del ${textoDia(dia)}.`), hoja(h('h3', {}, 'Lo haces tú'), listaTareas(delHijo(dia)), ...familia(dia))]
-      : [portada('Mamá aún no ha elegido', 'Tiene hasta medianoche. Si no elige nada, mañana no hay tareas.')];
+    return [cabecera('Mañana', textoDia(dia)), ...(guardadas
+      ? [h('h2', {}, 'Lo que te toca'), lista(delHijo(dia)), ...familia(dia)]
+      : [vacio('manana', 'Mamá aún no ha elegido', 'Tiene hasta medianoche. Si no elige nada, mañana no hay tareas.')])];
   }
   if (borrador?.dia !== dia) borrador = { dia, reparto: Object.fromEntries((guardadas ?? []).map((t) => [t.nombre, t.quien])) };
   const { reparto } = borrador;
   const resumen = h('p', { role: 'status' });
-  const puntos = h('div', { class: 'puntos', 'aria-hidden': 'true' });
   const boton = h('button', { onclick: () => hacer(async () => {
     await cambiar((e) => L.guardarReparto(e, dia, L.fecha(), reparto));
     borrador = null;
@@ -206,49 +226,48 @@ function vistaManana() {
     const q = Object.values(reparto);
     const problema = L.problemaReparto(reparto);
     const suyas = q.filter((x) => x === 'hijo').length;
-    puntos.replaceChildren(...Array.from({ length: Math.max(L.MAX_HIJO, suyas) }, (_, i) => h('i', { class: i >= L.MAX_HIJO ? 'mas' : i < suyas ? 'si' : '' })));
-    resumen.textContent = problema || `Hijo: ${q.filter((x) => x === 'hijo').length}. Familia: ${q.filter((x) => x === 'familia').length}.`;
+    resumen.textContent = problema || `${suyas} de ${L.MAX_HIJO} para tu hijo, ${q.length - suyas} para la familia`;
     boton.disabled = Boolean(problema);
   };
   contar();
   const nueva = h('input', { type: 'text', id: 'nueva', maxlength: 60, autocomplete: 'off' });
   return [
-    portada('Elige las tareas de mañana', `Para el ${textoDia(dia)}. Como máximo ${L.MAX_HIJO} para tu hijo y al menos una para la familia.`),
-    hoja(
-      ...estado.tareas.map((nombre, i) => h('fieldset', { class: 'reparto', 'aria-label': nombre }, sello(nombre), h('b', {}, nombre), h('div', { class: 'opciones' },
-        [['', 'No toca', ''], ['hijo', 'Hijo', 'hijo'], ['familia', 'Familia', 'familia-op']].map(([valor, texto, clase]) => h('label', { class: clase }, h('input', {
-          type: 'radio', name: `t${i}`, class: 'oculto', checked: (reparto[nombre] ?? '') === valor,
-          onchange: () => { if (valor) reparto[nombre] = valor; else delete reparto[nombre]; contar(); },
-        }), texto))))),
-      h('form', { onsubmit: (ev) => { ev.preventDefault(); hacer(() => cambiar((e) => L.anadirTarea(e, nueva.value)), 'Tarea añadida'); } },
-        h('label', { for: 'nueva' }, 'Añadir otra tarea'), h('div', { class: 'fila' }, nueva, h('button', { class: 'segundo' }, 'Añadir'))),
-      h('div', { class: 'guardar' }, h('div', { class: 'cuenta' }, puntos, resumen), boton)),
+    cabecera('Mañana', textoDia(dia)),
+    h('p', { class: 'partes' }, `Elige quién hace cada tarea. Como máximo ${L.MAX_HIJO} para tu hijo y al menos una para la familia.`),
+    h('div', { class: 'lista tarjeta' }, estado.tareas.map((nombre, i) => h('fieldset', { class: 'reparto', 'aria-label': nombre }, app(nombre), h('b', {}, nombre), h('div', { class: 'opciones' },
+      [['', 'No toca', ''], ['hijo', 'Hijo', 'hijo'], ['familia', 'Familia', 'familia-op']].map(([valor, texto, clase]) => h('label', { class: clase }, h('input', {
+        type: 'radio', name: `t${i}`, class: 'oculto', checked: (reparto[nombre] ?? '') === valor,
+        onchange: () => { if (valor) reparto[nombre] = valor; else delete reparto[nombre]; contar(); },
+      }), texto)))))),
+    h('h2', {}, h('label', { for: 'nueva' }, 'Añadir otra tarea')),
+    h('form', { class: 'fila', onsubmit: (ev) => { ev.preventDefault(); hacer(() => cambiar((e) => L.anadirTarea(e, nueva.value)), 'Tarea añadida'); } }, nueva, h('button', { class: 'segundo' }, 'Añadir')),
+    h('div', { class: 'guardar cristal' }, resumen, boton),
   ];
 }
 
 // shortcut: solo los últimos 30 días, paginar si hace falta mirar más atrás
 function vistaHistorial() {
   const dias = Object.keys(estado.dias).filter((d) => d < L.fecha()).sort().reverse().slice(0, 30);
-  if (!dias.length) return [portada('Aún no hay historial', 'Mañana aparecerán aquí las tareas y fotos de hoy.')];
-  return [portada('Días anteriores', 'Toca un día para ver sus fotos.'), hoja(...dias.map((dia) => {
+  if (!dias.length) return [cabecera('Historial'), vacio('historial', 'Aún no hay historial', 'Mañana aparecerán aquí las tareas y fotos de hoy.')];
+  return [cabecera('Historial'), ...dias.map((dia) => {
     const t = delHijo(dia);
-    const d = h('details', {}, h('summary', {},
-      h('div', {}, h('b', {}, textoDia(dia)), `${t.filter((x) => x.estado === 'aprobada').length} de ${t.length} aprobadas`),
-      h('div', { 'aria-hidden': 'true' }, t.map((x) => sello(x.nombre, ['entregada', 'aprobada'].includes(x.estado) ? '' : 'falta')))));
-    d.addEventListener('toggle', () => d.append(h('div', { class: 'dentro' }, album(t.map((x) => [x, dia])), ...familia(dia))), { once: true });
+    const d = h('details', { class: 'tarjeta' }, h('summary', {},
+      h('div', {}, h('b', {}, textoDia(dia)), h('span', { class: 'pista' }, `${t.filter((x) => x.estado === 'aprobada').length} de ${t.length} aprobadas`)), icono('flecha'),
+      h('div', { class: 'minis', 'aria-hidden': 'true' }, t.map((x) => app(x.nombre, ['entregada', 'aprobada'].includes(x.estado) ? '' : 'falta')))));
+    d.addEventListener('toggle', () => d.append(h('div', { class: 'dentro' }, fichas(t.map((x) => [x, dia])), ...familia(dia))), { once: true });
     return d;
-  }))];
+  })];
 }
 
 function vistaContrato() {
   const c = estado.contrato;
   const nombres = estado.nombres; // solo están en el repositorio privado
-  const firma = (rol, papel) => h('div', { class: c[rol] ? '' : 'sin' }, h('div', { class: 'firma' }, c[rol]?.nombre ?? ''), h('strong', {}, nombres?.[rol] ?? papel), nombres ? h('p', {}, papel) : '', h('p', {}, c[rol] ? `Firmado el ${textoDia(c[rol].fecha)}` : 'Falta la firma'));
+  const firma = (rol, papel) => h('div', { class: 'tarjeta' }, h('div', { class: 'firma' }, c[rol]?.nombre ?? ''), h('strong', {}, nombres?.[rol] ?? papel), nombres ? h('p', { class: 'pista' }, papel) : '', h('p', { class: 'pista' }, c[rol] ? `Firmado el ${textoDia(c[rol].fecha)}` : 'Falta la firma'));
   const nombre = h('input', { type: 'text', id: 'firma', maxlength: 60, value: nombres?.[sesion.rol], autocomplete: 'off' });
-  return [portada('Contrato entre madre e hijo', 'Tareas de casa a cambio de tecnología sin límites.'), hoja(
+  return [cabecera('Contrato entre madre e hijo'),
     nombres ? h('p', { class: 'partes' }, 'Entre ', h('strong', {}, nombres.mama), ', madre, y ', h('strong', {}, nombres.hijo), ', hijo.') : '',
-    h('ol', { class: 'clausulas' }, [
-      'El hijo hace sus tareas de casa. A cambio, tiene la tecnología sin límites.',
+    h('p', { class: 'premio clausula' }, 'El hijo hace sus tareas de casa. A cambio, tiene la tecnología sin límites.'),
+    h('ol', { class: 'lista tarjeta clausulas' }, [
       'Mamá elige cada día las tareas del día siguiente. Lo que no se elija antes de medianoche no cuenta.',
       `El reparto es justo. El hijo hace como máximo ${L.MAX_HIJO} tareas al día y la familia se encarga de al menos una.`,
       'Cada tarea se demuestra con una foto de cómo ha quedado al terminar. Sin foto, no está hecha.',
@@ -258,36 +277,50 @@ function vistaContrato() {
       'Entre semana, cuando hay clase, el hijo se duerme a las 11:30 de la noche. Los fines de semana, un poco más tarde, sin pasarse.',
       'En las vacaciones de verano e invierno puede alargar algo más la noche, siempre con moderación.',
       'El trato es fijo: no tiene fecha de fin.',
-    ].map((x) => h('li', {}, x))),
+    ].map((x) => h('li', {}, h('span', {}, x)))),
     h('div', { class: 'firmas' }, firma('mama', 'Mamá'), firma('hijo', 'Hijo')),
-    c[sesion.rol] ? '' : h('form', { class: 'formulario', onsubmit: (ev) => { ev.preventDefault(); hacer(() => cambiar((e) => L.firmar(e, sesion.rol, nombre.value, L.fecha())), 'Contrato firmado'); } },
+    c[sesion.rol] ? '' : h('form', { class: 'formulario tarjeta', onsubmit: (ev) => { ev.preventDefault(); hacer(() => cambiar((e) => L.firmar(e, sesion.rol, nombre.value, L.fecha())), 'Contrato firmado'); } },
       h('label', { for: 'firma' }, 'Escribe tu nombre para firmar'), nombre, h('button', {}, 'Acepto el trato')),
-    c[sesion.rol] && !L.contratoFirmado(estado) ? h('p', {}, `Ya has firmado. Falta ${esMama() ? 'tu hijo' : 'mamá'} para empezar.`) : '',
-    h('p', { class: 'nota' }, 'Es un acuerdo simbólico de familia, sin valor legal.'),
-    h('button', { class: 'suave', onclick: () => { if (confirm('Tendrás que volver a poner la clave en este móvil. ¿Desconectar?')) { sesion.borrar(); location.reload(); } } }, 'Desconectar este móvil'))];
+    c[sesion.rol] && !L.contratoFirmado(estado) ? h('p', { class: 'partes' }, `Ya has firmado. Falta ${esMama() ? 'tu hijo' : 'mamá'} para empezar.`) : '',
+    h('div', { class: 'pie' }, 'Es un acuerdo simbólico de familia, sin valor legal.',
+    h('button', { class: 'peligro', onclick: () => { if (confirm('Tendrás que volver a poner la clave en este móvil. ¿Desconectar?')) { sesion.borrar(); location.reload(); } } }, 'Desconectar este móvil'))];
 }
 
 function vistaConectar() {
   const clave = h('input', { type: 'password', id: 'clave', autocomplete: 'off', required: true });
-  const abanico = h('div', { class: 'abanico', 'aria-hidden': 'true' }, ['Organizar la habitación', 'Barrer la casa', 'Lavar la ropa y tenderla'].map((n) => sello(n)));
-  return [portada('Tareas de casa a cambio de tecnología sin límites', '', abanico),
-    hoja(h('h3', {}, 'Conecta este móvil'), h('p', {}, 'Solo se hace una vez. La clave da acceso a las tareas y fotos de casa, y se queda guardada en este móvil.'), h('form', { class: 'formulario', onsubmit: async (ev) => {
+  const razones = [['hoy', 'Tareas elegidas el día antes', 'Mamá decide quién hace cada una.'], ['camara', 'Una foto por tarea', 'Se ve cómo ha quedado al terminar.'], ['movil', 'Tecnología sin límites', 'Es lo que se gana a cambio.']];
+  return [h('div', { class: 'bienvenida' }, h('span', { class: 'app c1' }, icono('otra')), h('h1', {}, 'El trato de casa')),
+    h('ul', { class: 'razones' }, razones.map(([id, titulo, texto]) => h('li', {}, icono(id), h('div', {}, h('strong', {}, titulo), h('p', {}, texto))))),
+    h('form', { class: 'formulario tarjeta', onsubmit: async (ev) => {
       ev.preventDefault();
       sesion.guardar(clave.value.trim(), new FormData(ev.target).get('rol'));
-      try { await cargar(); pintar(); } catch (e) { sesion.borrar(); avisar(e.message, true); }
+      try { await cargar(); pintar(); scrollTo(0, 0); } catch (e) { sesion.borrar(); avisar(e.message, true); }
     } },
-    h('fieldset', {}, h('legend', {}, '¿De quién es este móvil?'), h('div', { class: 'opciones' },
+    h('fieldset', {}, h('legend', {}, '¿De quién es este móvil?'), h('div', { class: 'opciones dos' },
       [['mama', 'De mamá'], ['hijo', 'Del hijo']].map(([v, t]) => h('label', {}, h('input', { type: 'radio', name: 'rol', value: v, required: true, class: 'oculto' }), t)))),
-    h('label', { for: 'clave' }, 'Clave de casa'), clave, h('button', {}, 'Conectar')))];
+    h('label', { for: 'clave' }, 'Clave de casa'), clave, h('p', { class: 'pista' }, 'Solo se pone una vez y se queda guardada en este móvil.'), h('button', {}, 'Conectar'))];
 }
+
+$('menu').append(...Object.entries(SECCIONES).map(([s, id]) => h('button', { onclick: () => { seccion = s; pintar(); scrollTo(0, 0); vista.focus({ preventScroll: true }); } }, icono(id), s)));
+
+// Al desplazarse, el título grande cede el sitio a uno pequeño, como en iOS.
+const mirar = new IntersectionObserver(([e]) => $('titulillo').classList.toggle('fuera', e.isIntersecting));
 
 function pintar() {
   const conectado = Boolean(sesion.clave && estado);
   const listo = conectado && L.contratoFirmado(estado);
+  const actual = listo ? seccion : 'Contrato';
   $('menu').hidden = !listo;
-  $('menu').replaceChildren(...Object.entries(SECCIONES).map(([s, id]) => h('button', { 'aria-current': s === seccion && 'page', onclick: () => { seccion = s; pintar(); scrollTo(0, 0); vista.focus({ preventScroll: true }); } }, icono(id), s)));
+  $('menu').style.setProperty('--i', Object.keys(SECCIONES).indexOf(actual));
+  for (const b of $('menu').children) {
+    if (b.textContent === actual) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  }
   const vistas = { Hoy: vistaHoy, 'Mañana': vistaManana, Historial: vistaHistorial, Contrato: vistaContrato };
-  vista.replaceChildren(...(!conectado ? vistaConectar() : listo ? vistas[seccion]() : vistaContrato()).filter(Boolean));
+  vista.replaceChildren(...(conectado ? vistas[actual]() : vistaConectar()).filter(Boolean));
+  $('titulillo').textContent = conectado ? actual : 'El trato de casa';
+  mirar.disconnect();
+  mirar.observe(vista.querySelector('h1'));
 }
 
 async function refrescar(manual) {
@@ -304,6 +337,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && es
 
 if (!sesion.clave) pintar();
 else cargar().then(pintar, (e) => {
-  vista.replaceChildren(portada('No se han podido cargar las tareas', e.message), hoja(h('button', { onclick: () => location.reload() }, 'Reintentar'),
-    h('button', { class: 'suave', onclick: () => { sesion.borrar(); location.reload(); } }, 'Poner otra clave')));
+  vista.replaceChildren(cabecera('No se han podido cargar las tareas'), h('p', { class: 'partes' }, e.message), h('div', { class: 'formulario' }, h('button', { onclick: () => location.reload() }, 'Reintentar'),
+    h('button', { class: 'segundo', onclick: () => { sesion.borrar(); location.reload(); } }, 'Poner otra clave')));
 });
