@@ -20,11 +20,12 @@ test('sin las dos firmas no se asigna', () => {
   assert.throws(() => l.guardarReparto(e, M, H, reparto), /contrato/);
   assert.throws(() => l.firmar(e, 'mama', 'Otra', H), /ya está firmada/);
 });
-test('reparto: con antelación, máximo y parte de la familia', () => {
+test('reparto: con antelación, sin máximo y con parte de la familia', () => {
   const e = nuevo();
   assert.throws(() => l.guardarReparto(e, H, H, reparto), /día antes/);
   assert.throws(() => l.guardarReparto(e, M, H, { [B]: 'hijo' }), /familia/);
-  assert.throws(() => l.guardarReparto(e, M, H, { a: 'hijo', b: 'hijo', c: 'hijo', d: 'hijo', e: 'hijo', f: 'familia' }), /máximo/);
+  l.guardarReparto(e, M, H, { a: 'hijo', b: 'hijo', c: 'hijo', d: 'hijo', e: 'hijo', f: 'familia' });
+  assert.equal(e.dias[M].length, 6);
   l.guardarReparto(e, M, H, reparto);
   assert.equal(e.dias[M].length, 2);
 });

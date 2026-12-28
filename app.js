@@ -8,7 +8,7 @@ const hoja = crearHoja(visor);
 const SECCIONES = { Hoy: 'hoy', 'Mañana': 'manana', Historial: 'historial', Contrato: 'contrato' };
 const DIBUJOS = {
   'Sacar la basura': ['basura', 3], 'Organizar la habitación': ['cama', 1], 'Lavar la loza': ['loza', 2], 'Barrer la casa': ['escoba', 0],
-  'Trapear la casa': ['fregona', 6], 'Lavar la ropa y tenderla': ['ropa', 4], 'Limpiar el baño': ['bano', 5], 'Quitar el polvo': ['polvo', 7],
+  'Trapear la casa': ['fregona', 6], 'Lavar la ropa y tenderla': ['ropa', 4], 'Limpiar el baño': ['bano', 5], 'Quitar el polvo': ['polvo', 7], 'Poner agua al tarro de agua': ['agua', 1],
 };
 let seccion = 'Hoy';
 let borrador = null; // { dia, reparto } mientras mamá elige
@@ -226,14 +226,14 @@ function vistaManana() {
     const q = Object.values(reparto);
     const problema = L.problemaReparto(reparto);
     const suyas = q.filter((x) => x === 'hijo').length;
-    resumen.textContent = problema || `${suyas} de ${L.MAX_HIJO} para tu hijo, ${q.length - suyas} para la familia`;
+    resumen.textContent = problema || `${suyas} para tu hijo, ${q.length - suyas} para la familia`;
     boton.disabled = Boolean(problema);
   };
   contar();
   const nueva = h('input', { type: 'text', id: 'nueva', maxlength: 60, autocomplete: 'off' });
   return [
     cabecera('Mañana', textoDia(dia)),
-    h('p', { class: 'partes' }, `Elige quién hace cada tarea. Como máximo ${L.MAX_HIJO} para tu hijo y al menos una para la familia.`),
+    h('p', { class: 'partes' }, 'Elige quién hace cada tarea. No hay máximo, pero la familia hace al menos una.'),
     h('div', { class: 'lista tarjeta' }, estado.tareas.map((nombre, i) => h('fieldset', { class: 'reparto', 'aria-label': nombre }, app(nombre), h('b', {}, nombre), h('div', { class: 'opciones' },
       [['', 'No toca', ''], ['hijo', 'Hijo', 'hijo'], ['familia', 'Familia', 'familia-op']].map(([valor, texto, clase]) => h('label', { class: clase }, h('input', {
         type: 'radio', name: `t${i}`, class: 'oculto', checked: (reparto[nombre] ?? '') === valor,
@@ -269,7 +269,7 @@ function vistaContrato() {
     h('p', { class: 'premio clausula' }, 'El hijo hace sus tareas de casa. A cambio, tiene la tecnología sin límites.'),
     h('ol', { class: 'lista tarjeta clausulas' }, [
       'Mamá elige cada día las tareas del día siguiente. Lo que no se elija antes de medianoche no cuenta.',
-      `El reparto es justo. El hijo hace como máximo ${L.MAX_HIJO} tareas al día y la familia se encarga de al menos una.`,
+      'No hay un máximo de tareas al día, pero el reparto es justo: la familia se encarga de al menos una.',
       'Cada tarea se demuestra con una foto de cómo ha quedado al terminar. Sin foto, no está hecha.',
       'Mamá revisa cada foto. Si algo no está bien, explica qué falta y el hijo lo repite. Mientras ella revisa, la tecnología sigue libre.',
       'Sin límites quiere decir ni de tiempo, ni de aplicaciones, ni de juegos. Mamá no le quita el móvil ni el ordenador.',

@@ -1,10 +1,9 @@
-export const MAX_HIJO = 4;
 export const MAX_FALLOS = 3;
 
 export const ESTADO_INICIAL = {
   contrato: { mama: null, hijo: null },
   tareas: ['Sacar la basura', 'Organizar la habitación', 'Lavar la loza', 'Barrer la casa',
-    'Trapear la casa', 'Lavar la ropa y tenderla', 'Limpiar el baño', 'Quitar el polvo'],
+    'Trapear la casa', 'Lavar la ropa y tenderla', 'Limpiar el baño', 'Quitar el polvo', 'Poner agua al tarro de agua'],
   dias: {},
 };
 
@@ -62,9 +61,7 @@ export function anadirTarea(e, nombre) {
 // reparto: { 'Barrer la casa': 'hijo' | 'familia' }
 export function problemaReparto(reparto) {
   const quien = Object.values(reparto);
-  const hijo = quien.filter((q) => q === 'hijo').length;
-  if (!hijo) return 'Elige al menos una tarea para tu hijo.';
-  if (hijo > MAX_HIJO) return `Son ${hijo} tareas para tu hijo y el máximo es ${MAX_HIJO}. Pasa alguna a la familia.`;
+  if (!quien.includes('hijo')) return 'Elige al menos una tarea para tu hijo.';
   if (!quien.includes('familia')) return 'Falta una tarea para la familia: el trato es no dejarle toda la carga.';
   return '';
 }
