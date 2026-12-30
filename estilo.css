@@ -134,6 +134,7 @@ label, legend { font-weight: 600; }
 .opciones .hijo:has(:checked), .opciones .familia-op:has(:checked) { color: #fff; }
 .opciones label:has(:focus-visible) { outline: 3px solid var(--azul); outline-offset: 1px; }
 .dos { --n: 2; }
+.cambiar { width: 100%; margin-top: 12px; }
 .fila { display: flex; gap: 8px; }
 .fila button { flex: none; }
 .guardar { position: sticky; z-index: 2; bottom: calc(var(--barra-alto) + var(--barra-abajo) + 10px); margin-top: 26px; padding: 14px; border-radius: 30px; }

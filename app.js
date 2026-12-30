@@ -176,7 +176,7 @@ function resumenDia(hoy, tareas) {
   const { total, entregadas, aprobadas, racha } = L.logros(estado, hoy);
   const faltan = tareas.filter((t) => t.estado === 'pendiente' || t.estado === 'repetir').length;
   const titulo = !tareas.length ? 'Hoy no hay tareas' : !faltan ? 'Todo entregado' : `${esMama() ? 'Le' : 'Te'} ${faltan === 1 ? 'queda 1 tarea' : `quedan ${faltan} tareas`}`;
-  const texto = !tareas.length ? 'Las de mañana se eligen en la sección Mañana.' : faltan ? 'Cada tarea se completa con su foto.' : 'Las tareas de hoy ya tienen su foto.';
+  const texto = !tareas.length ? esMama() ? 'Elígelas aquí abajo.' : 'Mamá aún no las ha elegido.' : faltan ? 'Cada tarea se completa con su foto.' : 'Las tareas de hoy ya tienen su foto.';
   const textos = { completo: 'todo entregado', abierto: 'quedan tareas por entregar', fallado: 'con tareas sin hacer', nada: 'sin tareas' };
   return h('section', { class: 'tarjeta resumen' },
     h('div', { class: 'dia' }, tareas.length ? anillo(tareas.length - faltan, tareas.length) : '', h('div', {}, h('h2', {}, titulo), h('p', { class: 'pista' }, texto))),
@@ -196,43 +196,25 @@ function premio(hoy) {
     h('span', {}, libre ? 'El trato se está cumpliendo.' : `Hay ${L.MAX_FALLOS} días fallados o más en una semana.`)));
 }
 
-function vistaHoy() {
-  const hoy = L.fecha();
-  const tareas = delHijo(hoy);
-  const atrasadas = Object.keys(estado.dias).filter((d) => d < hoy).sort()
-    .flatMap((d) => delHijo(d).filter((t) => t.estado === 'entregada' || t.estado === 'repetir' || L.puedeEntregar(t, d, hoy)).map((t) => [t, d]));
-  return [cabecera('Hoy', textoDia(hoy)), resumenDia(hoy, tareas), premio(hoy),
-    ...(tareas.length ? [h('h2', {}, 'Tareas de hoy'), fichas(tareas.map((t) => [t, hoy]))] : []),
-    ...(atrasadas.length ? [h('h2', {}, 'De días anteriores'), fichas(atrasadas)] : []),
-    ...familia(hoy)];
-}
+const nuevoBorrador = (dia) => ({ dia, reparto: Object.fromEntries((estado.dias[dia] ?? []).map((t) => [t.nombre, t.quien])) });
 
-function vistaManana() {
-  const hoy = L.fecha(), dia = L.fecha(new Date(), 1);
+function elegir(dia, cuando) {
   const guardadas = estado.dias[dia];
-  if (!esMama()) {
-    return [cabecera('Mañana', textoDia(dia)), ...(guardadas
-      ? [h('h2', {}, 'Lo que te toca'), lista(delHijo(dia)), ...familia(dia)]
-      : [vacio('manana', 'Mamá aún no ha elegido', 'Tiene hasta medianoche. Si no elige nada, mañana no hay tareas.')])];
-  }
-  if (borrador?.dia !== dia) borrador = { dia, reparto: Object.fromEntries((guardadas ?? []).map((t) => [t.nombre, t.quien])) };
+  if (borrador?.dia !== dia) borrador = nuevoBorrador(dia);
   const { reparto } = borrador;
   const resumen = h('p', { role: 'status' });
   const boton = h('button', { onclick: () => hacer(async () => {
     await cambiar((e) => L.guardarReparto(e, dia, L.fecha(), reparto));
     borrador = null;
-  }, 'Tareas de mañana guardadas') }, guardadas ? 'Guardar cambios' : 'Guardar tareas de mañana');
+  }, `Tareas de ${cuando} guardadas`) }, guardadas ? 'Guardar cambios' : `Guardar tareas de ${cuando}`);
   const contar = () => {
     const q = Object.values(reparto);
-    const problema = L.problemaReparto(reparto);
     const suyas = q.filter((x) => x === 'hijo').length;
-    resumen.textContent = problema || `${suyas} para tu hijo, ${q.length - suyas} para la familia`;
-    boton.disabled = Boolean(problema);
+    resumen.textContent = L.problemaReparto(reparto) || `${suyas} para tu hijo, ${q.length - suyas} para la familia`;
   };
   contar();
   const nueva = h('input', { type: 'text', id: 'nueva', maxlength: 60, autocomplete: 'off' });
   return [
-    cabecera('Mañana', textoDia(dia)),
     h('p', { class: 'partes' }, 'Elige quién hace cada tarea. No hay máximo, pero la familia hace al menos una.'),
     h('div', { class: 'lista tarjeta' }, estado.tareas.map((nombre, i) => h('fieldset', { class: 'reparto', 'aria-label': nombre }, app(nombre), h('b', {}, nombre), h('div', { class: 'opciones' },
       [['', 'No toca', ''], ['hijo', 'Hijo', 'hijo'], ['familia', 'Familia', 'familia-op']].map(([valor, texto, clase]) => h('label', { class: clase }, h('input', {
@@ -243,6 +225,31 @@ function vistaManana() {
     h('form', { class: 'fila', onsubmit: (ev) => { ev.preventDefault(); hacer(() => cambiar((e) => L.anadirTarea(e, nueva.value)), 'Tarea añadida'); } }, nueva, h('button', { class: 'segundo' }, 'Añadir')),
     h('div', { class: 'guardar cristal' }, resumen, boton),
   ];
+}
+
+function vistaHoy() {
+  const hoy = L.fecha();
+  const tareas = delHijo(hoy);
+  const atrasadas = Object.keys(estado.dias).filter((d) => d < hoy).sort()
+    .flatMap((d) => delHijo(d).filter((t) => t.estado === 'entregada' || t.estado === 'repetir' || L.puedeEntregar(t, d, hoy)).map((t) => [t, d]));
+  const eligiendo = esMama() && (!estado.dias[hoy] || borrador?.dia === hoy);
+  return [cabecera('Hoy', textoDia(hoy)), resumenDia(hoy, tareas),
+    ...(eligiendo ? [h('h2', {}, 'Elige las tareas de hoy'), ...elegir(hoy, 'hoy')] : []), premio(hoy),
+    ...(tareas.length && !eligiendo ? [h('h2', {}, 'Tareas de hoy'), fichas(tareas.map((t) => [t, hoy]))] : []),
+    esMama() && !eligiendo ? h('button', { class: 'segundo cambiar', onclick: () => { borrador = nuevoBorrador(hoy); pintar(); } }, 'Cambiar las tareas de hoy') : '',
+    ...(atrasadas.length ? [h('h2', {}, 'De días anteriores'), fichas(atrasadas)] : []),
+    ...(eligiendo ? [] : familia(hoy))];
+}
+
+function vistaManana() {
+  const hoy = L.fecha(), dia = L.fecha(new Date(), 1);
+  const guardadas = estado.dias[dia];
+  if (!esMama()) {
+    return [cabecera('Mañana', textoDia(dia)), ...(guardadas
+      ? [h('h2', {}, 'Lo que te toca'), lista(delHijo(dia)), ...familia(dia)]
+      : [vacio('manana', 'Mamá aún no ha elegido', 'Puede elegirlas hoy o mañana mismo.')])];
+  }
+  return [cabecera('Mañana', textoDia(dia)), ...elegir(dia, 'mañana')];
 }
 
 // shortcut: solo los últimos 30 días, paginar si hace falta mirar más atrás
@@ -268,7 +275,7 @@ function vistaContrato() {
     nombres ? h('p', { class: 'partes' }, 'Entre ', h('strong', {}, nombres.mama), ', madre, y ', h('strong', {}, nombres.hijo), ', hijo.') : '',
     h('p', { class: 'premio clausula' }, 'El hijo hace sus tareas de casa. A cambio, tiene la tecnología sin límites.'),
     h('ol', { class: 'lista tarjeta clausulas' }, [
-      'Mamá elige cada día las tareas del día siguiente. Lo que no se elija antes de medianoche no cuenta.',
+      'Mamá elige cada día las tareas de ese día. Si quiere, puede dejar elegidas las del día siguiente.',
       'No hay un máximo de tareas al día, pero el reparto es justo: la familia se encarga de al menos una.',
       'Cada tarea se demuestra con una foto de cómo ha quedado al terminar. Sin foto, no está hecha.',
       'Mamá revisa cada foto. Si algo no está bien, explica qué falta y el hijo lo repite. Mientras ella revisa, la tecnología sigue libre.',
@@ -288,7 +295,7 @@ function vistaContrato() {
 
 function vistaConectar() {
   const clave = h('input', { type: 'password', id: 'clave', autocomplete: 'off', required: true });
-  const razones = [['hoy', 'Tareas elegidas el día antes', 'Mamá decide quién hace cada una.'], ['camara', 'Una foto por tarea', 'Se ve cómo ha quedado al terminar.'], ['movil', 'Tecnología sin límites', 'Es lo que se gana a cambio.']];
+  const razones = [['hoy', 'Tareas elegidas cada día', 'Mamá decide quién hace cada una.'], ['camara', 'Una foto por tarea', 'Se ve cómo ha quedado al terminar.'], ['movil', 'Tecnología sin límites', 'Es lo que se gana a cambio.']];
   return [h('div', { class: 'bienvenida' }, h('span', { class: 'app c1' }, icono('otra')), h('h1', {}, 'El trato de casa')),
     h('ul', { class: 'razones' }, razones.map(([id, titulo, texto]) => h('li', {}, icono(id), h('div', {}, h('strong', {}, titulo), h('p', {}, texto))))),
     h('form', { class: 'formulario tarjeta', onsubmit: async (ev) => {

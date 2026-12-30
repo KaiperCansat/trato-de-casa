@@ -68,11 +68,15 @@ export function problemaReparto(reparto) {
 
 export function guardarReparto(e, dia, hoy, reparto) {
   if (!contratoFirmado(e)) throw new Error('Primero tenéis que firmar el contrato los dos.');
-  if (dia <= hoy) throw new Error('Ese día ya ha empezado. Las tareas se eligen el día antes.');
+  if (dia < hoy) throw new Error('Ese día ya ha pasado.');
   const problema = problemaReparto(reparto);
   if (problema) throw new Error(problema);
+  const antes = (e.dias[dia] ?? []).filter((t) => t.quien === 'hijo');
+  const conFoto = antes.find((t) => t.foto && reparto[t.nombre] !== 'hijo');
+  if (conFoto) throw new Error(`«${conFoto.nombre}» ya tiene foto y no se puede quitar.`);
+  // Al cambiar un día en marcha, lo ya entregado se conserva.
   e.dias[dia] = Object.entries(reparto).map(([nombre, quien]) =>
-    quien === 'hijo' ? { nombre, quien, estado: 'pendiente' } : { nombre, quien });
+    quien === 'hijo' ? antes.find((t) => t.nombre === nombre) ?? { nombre, quien, estado: 'pendiente' } : { nombre, quien });
 }
 
 export const puedeEntregar = (t, dia, hoy) =>

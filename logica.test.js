@@ -20,14 +20,25 @@ test('sin las dos firmas no se asigna', () => {
   assert.throws(() => l.guardarReparto(e, M, H, reparto), /contrato/);
   assert.throws(() => l.firmar(e, 'mama', 'Otra', H), /ya está firmada/);
 });
-test('reparto: con antelación, sin máximo y con parte de la familia', () => {
+test('reparto: hoy o mañana, sin máximo y con parte de la familia', () => {
   const e = nuevo();
-  assert.throws(() => l.guardarReparto(e, H, H, reparto), /día antes/);
+  assert.throws(() => l.guardarReparto(e, H, M, reparto), /ya ha pasado/);
+  l.guardarReparto(e, H, H, reparto);
+  assert.equal(e.dias[H].length, 2);
   assert.throws(() => l.guardarReparto(e, M, H, { [B]: 'hijo' }), /familia/);
   l.guardarReparto(e, M, H, { a: 'hijo', b: 'hijo', c: 'hijo', d: 'hijo', e: 'hijo', f: 'familia' });
   assert.equal(e.dias[M].length, 6);
   l.guardarReparto(e, M, H, reparto);
   assert.equal(e.dias[M].length, 2);
+});
+test('cambiar un día en marcha conserva lo entregado', () => {
+  const e = nuevo();
+  l.guardarReparto(e, H, H, reparto);
+  l.entregar(e, H, H, B, 'f1');
+  l.guardarReparto(e, H, H, { ...reparto, 'Quitar el polvo': 'hijo' });
+  assert.deepEqual(e.dias[H].map((t) => t.estado), ['entregada', undefined, 'pendiente']);
+  assert.throws(() => l.guardarReparto(e, H, H, { a: 'hijo', [B]: 'familia' }), /ya tiene foto/);
+  assert.equal(e.dias[H][0].foto, 'f1');
 });
 test('foto obligatoria, repetir y aprobar', () => {
   const e = nuevo();
