@@ -313,6 +313,20 @@ $('menu').append(...Object.entries(SECCIONES).map(([s, id]) => h('button', { onc
 // Al desplazarse, el título grande cede el sitio a uno pequeño, como en iOS.
 const mirar = new IntersectionObserver(([e]) => $('titulillo').classList.toggle('fuera', e.isIntersecting));
 
+// Disculpa por el fallo del 29 y 30 de diciembre de 2026: sale una sola vez en el móvil de mamá.
+function disculpa() {
+  if (!esMama() || localStorage.getItem('casa-disculpa')) return;
+  localStorage.setItem('casa-disculpa', '1');
+  visor.replaceChildren(
+    h('div', { class: 'asa' }, h('h2', { id: 'visor-titulo' }, 'Perdón, la app ha fallado')),
+    h('div', { class: 'formulario' },
+      h('p', {}, 'Intentaste poner las tareas y no se podía. Fue un error de la app, no de tu hijo.'),
+      h('p', {}, 'Por eso esos días no cuentan como fallos suyos y el trato no se cancela: sigue en pie, tal como lo firmasteis.'),
+      h('p', {}, 'Ya está arreglado. Ahora puedes elegir las tareas de hoy en la pantalla Hoy.'),
+      h('button', { type: 'button', onclick: () => hoja.cerrar() }, 'Entendido')));
+  hoja.abrir();
+}
+
 function pintar() {
   const conectado = Boolean(sesion.clave && estado);
   const listo = conectado && L.contratoFirmado(estado);
@@ -328,6 +342,7 @@ function pintar() {
   $('titulillo').textContent = conectado ? actual : 'El trato de casa';
   mirar.disconnect();
   mirar.observe(vista.querySelector('h1'));
+  if (listo) disculpa();
 }
 
 async function refrescar(manual) {
