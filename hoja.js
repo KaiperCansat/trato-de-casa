@@ -35,7 +35,9 @@ export function crearHoja(dialogo) {
     };
     cuadro = requestAnimationFrame(paso);
   };
-  const cerrar = (v = 0) => ir(alto, v, 1, () => dialogo.close());
+  // data-espera: la hoja vuelve a su sitio y todavía no se puede cerrar.
+  const cerrar = (v = 0) => (dialogo.dataset.espera ? ir(0, v) : ir(alto, v, 1, () => dialogo.close()));
+  dialogo.addEventListener('cancel', (e) => { if (dialogo.dataset.espera) e.preventDefault(); });
 
   dialogo.addEventListener('pointerdown', (e) => {
     if (arrastre || !e.isPrimary || !e.target.closest('.asa')) return;

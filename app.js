@@ -313,17 +313,28 @@ $('menu').append(...Object.entries(SECCIONES).map(([s, id]) => h('button', { onc
 // Al desplazarse, el título grande cede el sitio a uno pequeño, como en iOS.
 const mirar = new IntersectionObserver(([e]) => $('titulillo').classList.toggle('fuera', e.isIntersecting));
 
-// Disculpa por el fallo del 29 y 30 de diciembre de 2026: sale una sola vez en el móvil de mamá.
+// Disculpa por el fallo del 29 y 30 de diciembre de 2026: sale en el móvil de mamá hasta que pasa 5 segundos abierta.
 function disculpa() {
-  if (!esMama() || localStorage.getItem('casa-disculpa')) return;
-  localStorage.setItem('casa-disculpa', '1');
+  if (!esMama() || visor.open || localStorage.getItem('casa-disculpa-2')) return;
+  let faltan = 5;
+  const boton = h('button', { type: 'button', disabled: true, onclick: () => hoja.cerrar() }, `Entendido (${faltan})`);
+  visor.dataset.espera = '1';
+  const reloj = setInterval(() => {
+    faltan--;
+    boton.textContent = faltan ? `Entendido (${faltan})` : 'Entendido';
+    if (faltan) return;
+    clearInterval(reloj);
+    boton.disabled = false;
+    delete visor.dataset.espera;
+    localStorage.setItem('casa-disculpa-2', '1');
+  }, 1000);
   visor.replaceChildren(
     h('div', { class: 'asa' }, h('h2', { id: 'visor-titulo' }, 'Perdón, la app ha fallado')),
     h('div', { class: 'formulario' },
       h('p', {}, 'Intentaste poner las tareas y no se podía. Fue un error de la app, no de tu hijo.'),
       h('p', {}, 'Por eso esos días no cuentan como fallos suyos y el trato no se cancela: sigue en pie, tal como lo firmasteis.'),
       h('p', {}, 'Ya está arreglado. Ahora puedes elegir las tareas de hoy en la pantalla Hoy.'),
-      h('button', { type: 'button', onclick: () => hoja.cerrar() }, 'Entendido')));
+      boton));
   hoja.abrir();
 }
 
